@@ -42,9 +42,9 @@ Replace CONFIG_FILE with the path to the training config file. Example training 
 ### 2. Evaluate Training Performance
 We provide scripts for plotting learning performance and visualizing evaluation episodes of RL agents trained by you.
 
-To plot learning curves, set data_dir, seeds, and eval_agents in plot_eval_returns.py according to the corresponding trained RL models, and run the command
+To plot learning curves, set data_dirs, seeds, and eval_agents in plot_training_results.py according to the corresponding trained RL models, and run the command
 ```
-python plot_eval_returns.py
+python plot_training_results.py
 ```
 
 To visualize an evaluation episode, set eval_id and episode_id in visualize_eval_episode.py according to the corresponding evaluation config file, and run the command

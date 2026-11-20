@@ -226,12 +226,12 @@ class ExperimentManager:
                  "init_poses:="+init_poses, "goals:="+goals,
                  "buoy_poses:="+buoy_poses, "method:="+method,
                  "agent_type:="+agent_type, "model_path:="+model_path,
-                 "world:="+world_name]
+                 "world:="+world_name, "headless:=True"]
                  if len(buoy_poses)>0 else
                  ['ros2', 'launch', 'vrx_gz', 'competition.launch.py', 
                  "init_poses:="+init_poses, "goals:="+goals, "method:="+method,
                  "agent_type:="+agent_type, "model_path:="+model_path,
-                 "world:="+world_name],
+                 "world:="+world_name, "headless:=True"],
             output='screen'
         )
 
@@ -319,7 +319,10 @@ class ExperimentManager:
 
     def check_all_reach_goals_or_over_time(self):
         for robot_name in self.robot_info.keys():
-            if self.robot_info[robot_name]["travel_time"] > 90:
+            info = self.robot_info[robot_name]
+            if "travel_time" not in info:
+                return False
+            if info["travel_time"] > 90:
                 self.exp_success = False
                 return True
         
@@ -344,11 +347,11 @@ class ExperimentManager:
 
 if __name__ == '__main__':
     
-    method = "the/method/used/in/vrx/experiments"
+    method = "RL"
     
     if method == "RL":
-        agent_type = "RL/agent/used/in/vrx/experiments"
-        model_path = "corresponding/torch/script/of/the/RL/model"
+        agent_type = "AC-IQN"
+        model_path = "/home/cheng/dsn/Distributional_RL_Decision_and_Control/pretrained_models/traced_AC_IQN_model.pt"
     elif method == "APF":
         agent_type = "APF"
         model_path = " "
@@ -380,7 +383,7 @@ if __name__ == '__main__':
     
     dt = datetime.now()
     timestamp = dt.strftime("%Y-%m-%d-%H-%M-%S")
-    exp_result_file_dir = "vrx/experiments/results/save/directory"
+    exp_result_file_dir = "/home/cheng/dsn/Distributional_RL_Decision_and_Control/vrx_experiment_results"
     result_file_dir = os.path.join(exp_result_file_dir,f"{agent_type}/{timestamp}")
     os.makedirs(result_file_dir)
 
@@ -391,7 +394,7 @@ if __name__ == '__main__':
         
         print(f"\n\n\nRunning {agent_type} experiment with given config settings \n\n\n")
         
-        exp_config_file = "path/to/vrx/experiment/episode/config/file"
+        exp_config_file = "/home/cheng/dsn/Distributional_RL_Decision_and_Control/vrx_experiment_results/vrx_exp_config.json"
 
         successes_data.append([])
         travel_times_data.append([])

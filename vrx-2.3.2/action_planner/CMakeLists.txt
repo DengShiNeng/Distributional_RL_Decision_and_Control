@@ -2,11 +2,11 @@ cmake_minimum_required(VERSION 3.10.2 FATAL_ERROR)
 project(action_planner)
 
 # Add libtorch (modify to your own location)
-list(APPEND CMAKE_PREFIX_PATH "/home/rfal/libtorch")
+list(APPEND CMAKE_PREFIX_PATH "/home/cheng/libtorch")
 
 # Default to C++14
 if(NOT CMAKE_CXX_STANDARD)
-  set(CMAKE_CXX_STANDARD 14)
+  set(CMAKE_CXX_STANDARD 17)
 endif()
 
 # Find dependencies
@@ -36,6 +36,7 @@ ament_target_dependencies(action_planner_node
 )
 
 target_link_libraries(action_planner_node ${TORCH_LIBRARIES})
+target_link_options(action_planner_node PRIVATE "-Wl,-rpath,/home/cheng/libtorch/lib")
 
 # Install the executable
 install(TARGETS

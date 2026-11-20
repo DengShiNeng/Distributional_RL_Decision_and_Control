@@ -17,7 +17,7 @@ if __name__ == "__main__":
 
     ep_data = env.episode_data()
 
-    save_dir = "vrx/episode/results/save/directory"
+    save_dir = "/home/cheng/dsn/Distributional_RL_Decision_and_Control/vrx_experiment_results"
     file = os.path.join(save_dir,"vrx_exp_config.json")
     with open(file, "w+") as f:
         json.dump(ep_data, f)

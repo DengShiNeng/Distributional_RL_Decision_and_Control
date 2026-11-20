@@ -95,7 +95,7 @@ protected:
         right_thrust_publisher_->publish(right_thrust);
     }
     void publishRobotInfo() {
-        if(!unpaused) return;
+        if(!unpaused || !last_state_msg) return;
         robot_info_msg::msg::RobotInfo msg;
         msg.robot_name.data = name;
         msg.reach_goal.data = reach_goal;

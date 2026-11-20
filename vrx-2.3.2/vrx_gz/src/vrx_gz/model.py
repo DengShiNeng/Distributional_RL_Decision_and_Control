@@ -252,7 +252,7 @@ class Model:
             pathlib.Path(model_tmp_dir).mkdir(parents=True, exist_ok=True)
         with open(model_output_file, 'w') as f:
             f.write(urdf_str)
-        command = ['gz', 'sdf', '-p']
+        command = ['gz', 'sdf', '--force-version', '13', '-p']
         command.append(model_output_file)
         return command
 

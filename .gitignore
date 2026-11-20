@@ -5,7 +5,6 @@ syntax: glob
 *.orig
 *.*~
 *.pyc
-vrx_ws/
 build/
 *.png
 training*
@@ -13,3 +12,6 @@ test*
 experiment*
 vrx_experiment_results/
 vrx_visualize_episodes/
+vrx_ws/build/
+vrx_ws/install/
+vrx_ws/log/

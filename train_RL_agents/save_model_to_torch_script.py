@@ -7,11 +7,11 @@ from policy.Rainbow_model_dtype_double import Rainbow_Policy
 import torch
 import os
 
-model_type = "RL/agent/type"
+model_type = "AC_IQN"
 device = "cpu"
-load_dir = "directory/to/your/trained/RL/model"
-save_dir = "torch/script/output/directory"
-output_file = os.path.join(save_dir,f"traced_{model_type}_model.pt")
+load_dir = "/home/cheng/dsn/Distributional_RL_Decision_and_Control/train_RL_agents/training_data/training_2026-11-22-16-53-05/seed_0"
+save_dir = "/home/cheng/dsn/Distributional_RL_Decision_and_Control/pretrained_models"
+output_file = os.path.join(save_dir, "traced_AC_IQN_lyapunov_model.pt")
 
 if model_type == "AC_IQN":
     AC_IQN_model = AC_IQN_actor.load(load_dir,device)

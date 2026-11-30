@@ -119,6 +119,7 @@ class Actor(nn.Module):
         # load network parameters
         model_params = torch.load(os.path.join(directory,"actor_network_params.pth"),
                                   map_location=device)
+        model_params = {k: v.double() if torch.is_tensor(v) else v for k, v in model_params.items()}
 
         # load constructor parameters
         with open(os.path.join(directory,"actor_constructor_params.json"), mode="r") as constructor_f:

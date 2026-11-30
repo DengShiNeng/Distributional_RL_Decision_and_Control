@@ -86,7 +86,8 @@ def run_trial(device,params):
     eval_env = MarineNavEnv3(seed=253,is_eval_env=True)
 
     # create RL agent (and IL agent if using imitation learning)
-    rl_agent = Agent(device=device,seed=params["seed"]+100,agent_type=params["agent_type"])
+    rl_agent = Agent(device=device,seed=params["seed"]+100,agent_type=params["agent_type"],
+                     lyapunov=params.get("lyapunov"))
 
     if "load_model" in params:
         rl_agent.load_model(params["load_model"],device)

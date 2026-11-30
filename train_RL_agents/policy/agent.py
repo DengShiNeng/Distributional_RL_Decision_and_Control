@@ -6,6 +6,7 @@ from policy.DDPG_model import DDPG_Policy
 from policy.DQN_model import DQN_Policy
 from policy.Rainbow_model import Rainbow_Policy
 from policy.SAC_model import SAC_Policy
+from policy.fossen_step import lyapunov_violation
 from policy.replay_buffer import ReplayBuffer
 from policy.replay_memory_rainbow import ReplayMemory
 from marinenav_env.envs.utils.robot import Robot
@@ -36,7 +37,8 @@ class Agent():
                  device="cpu", 
                  seed=0,
                  training=True,
-                 agent_type=None
+                 agent_type=None,
+                 lyapunov=None
                  ):
         
         self.device = device
@@ -49,6 +51,11 @@ class Agent():
         self.value_ranges_of_action = copy.deepcopy(value_ranges_of_action)
         self.action_size = action_size
         self.agent_type = agent_type
+        self.lyapunov = lyapunov
+        self.lyap_lambda = 0.0
+        self.lyap_updates = 0
+        if lyapunov:
+            self.lyap_lambda = float(lyapunov.get("lambda_init", 0.0))
 
         if training:
             if agent_type == "AC-IQN":
@@ -419,12 +426,40 @@ class Agent():
         self.actor_optimizer.zero_grad()
         actor_outputs = self.policy_local.actor(states)
         # actor_outputs,_ = self.policy_local.actor(states)
-        actor_loss,_ = self.policy_local.critic(states,actor_outputs)
-        actor_loss = -actor_loss.mean()
+        quantile_values,_ = self.policy_local.critic(states,actor_outputs)
+        quantile_mean = quantile_values.mean()
+        actor_loss = -quantile_mean
+        lyap_mean = None
+        if self.lyapunov:
+            violation = lyapunov_violation(
+                states[0],
+                actor_outputs,
+                float(self.lyapunov.get("eta", 0.02)),
+                states[1],
+                states[2],
+            )
+            alive = 1.0 - dones.view(-1)
+            lyap_mean = (violation * alive).sum() / alive.sum().clamp(min=1.0)
+            actor_loss = actor_loss + self.lyap_lambda * lyap_mean
         
         actor_loss.backward() # minimize the actor loss
         torch.nn.utils.clip_grad_norm_(self.policy_local.actor.parameters(), 0.5)
         self.actor_optimizer.step()
+        if lyap_mean is not None:
+            zeta = float(self.lyapunov.get("zeta", 0.02))
+            beta = float(self.lyapunov.get("beta_lambda", 1e-3))
+            lambda_max = float(self.lyapunov.get("lambda_max", 0.2))
+            self.lyap_lambda = float(np.clip(
+                self.lyap_lambda + beta * (lyap_mean.detach().item() - zeta),
+                0.0,
+                lambda_max,
+            ))
+            self.lyap_updates += 1
+            if self.lyap_updates % 1000 == 0:
+                print("critic loss: ", critic_loss.detach().cpu().numpy(),
+                      " actor loss: ", actor_loss.detach().cpu().numpy(),
+                      " L_V: ", lyap_mean.detach().cpu().numpy(),
+                      " lambda: ", self.lyap_lambda)
 
         # print("\ncritic loss: ",critic_loss.detach().cpu().numpy())
         # print("actor loss: ",actor_loss.detach().cpu().numpy(),"\n")

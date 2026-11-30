@@ -351,7 +351,7 @@ if __name__ == '__main__':
     
     if method == "RL":
         agent_type = "AC-IQN"
-        model_path = "/home/cheng/dsn/Distributional_RL_Decision_and_Control/pretrained_models/traced_AC_IQN_model.pt"
+        model_path = "/home/cheng/dsn/Distributional_RL_Decision_and_Control/pretrained_models/traced_AC_IQN_lyapunov_model.pt"
     elif method == "APF":
         agent_type = "APF"
         model_path = " "

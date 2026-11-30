@@ -6,10 +6,10 @@ import os
 from matplotlib.ticker import ScalarFormatter
 
 if __name__ == "__main__":
-    seeds = ["random/seed(s)/used/in/training"]
-    eval_agents = ["RL/agent(s)"]
-    colors = ["plotting/color(s)"]
-    data_dirs = ["RL/agent(s)/training/evaluation/file/directory"]
+    seeds = [0]
+    eval_agents = ["AC-IQN-Lyapunov"]
+    colors = ["tab:blue"]
+    data_dirs = ["/home/cheng/dsn/Distributional_RL_Decision_and_Control/train_RL_agents/training_data/training_2026-11-22-16-53-05"]
 
 
     fig, (ax_rewards,ax_success_rate,ax_times) = plt.subplots(1,3,figsize=(24,6))

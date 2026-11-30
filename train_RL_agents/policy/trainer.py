@@ -49,9 +49,6 @@ class Trainer():
 
         # Evaluation data
         self.eval_timesteps = []
-        self.eval_observations = []
-        self.eval_actions = []
-        self.eval_trajectories = []
         self.eval_rewards = []
         self.eval_successes = []
         self.eval_times = []
@@ -199,13 +196,17 @@ class Trainer():
                 # Evaluate learning agents every eval_freq time steps
                 if self.current_timestep == self.learning_starts or self.current_timestep % eval_freq == 0: 
                     self.evaluation()
-                    self.save_evaluation(eval_log_path)
+                    self.save_evaluation(eval_log_path, eval_freq)
 
                     if not self.rl_agent.training:
                         continue
                     
                     # save the latest models
                     self.rl_agent.save_latest_model(eval_log_path)
+                    if self.current_timestep % 1_000_000 == 0:
+                        step_dir = os.path.join(eval_log_path, f"step_{self.current_timestep}")
+                        os.makedirs(step_dir, exist_ok=True)
+                        self.rl_agent.save_latest_model(step_dir)
 
                 # self.learning_timestep += 1
 
@@ -380,31 +381,30 @@ class Trainer():
         print(f"++++++++ Evaluation Info ++++++++\n")
 
         self.eval_timesteps.append(self.current_timestep)
-        self.eval_observations.append(observations_data)
-        self.eval_actions.append(actions_data)
-        self.eval_trajectories.append(trajectories_data)
         self.eval_rewards.append(rewards_data)
         self.eval_successes.append(successes_data)
         self.eval_times.append(times_data)
         self.eval_energies.append(energies_data)
         self.eval_relations.append(relations_data)
-        # self.eval_obs.append(obs_data)
-        # self.eval_objs.append(objs_data)
+        self._current_eval_trace = (observations_data, actions_data, trajectories_data)
 
-    def save_evaluation(self,eval_log_path):
-        filename = "evaluations.npz"
-        
+    def save_evaluation(self,eval_log_path,eval_freq):
+        if self.current_timestep % (eval_freq * 2) == 0:
+            observations, actions, trajectories = self._current_eval_trace
+            np.savez(
+                os.path.join(eval_log_path, f"eval_step_{int(self.current_timestep)}.npz"),
+                observations=np.array([observations], dtype=object),
+                actions=np.array([actions], dtype=object),
+                trajectories=np.array([trajectories], dtype=object),
+            )
+        self._current_eval_trace = None
+
         np.savez(
-            os.path.join(eval_log_path,filename),
-            timesteps=np.array(self.eval_timesteps,dtype=object),
-            observations=np.array(self.eval_observations,dtype=object),
-            actions=np.array(self.eval_actions,dtype=object),
-            trajectories=np.array(self.eval_trajectories,dtype=object),
-            rewards=np.array(self.eval_rewards,dtype=object),
-            successes=np.array(self.eval_successes,dtype=object),
-            times=np.array(self.eval_times,dtype=object),
-            energies=np.array(self.eval_energies,dtype=object),
-            relations=np.array(self.eval_relations,dtype=object),
-            # obs=self.eval_obs,
-            # objs=self.eval_objs
+            os.path.join(eval_log_path, "evaluations.npz"),
+            timesteps=np.array(self.eval_timesteps, dtype=object),
+            rewards=np.array(self.eval_rewards, dtype=object),
+            successes=np.array(self.eval_successes, dtype=object),
+            times=np.array(self.eval_times, dtype=object),
+            energies=np.array(self.eval_energies, dtype=object),
+            relations=np.array(self.eval_relations, dtype=object),
         )

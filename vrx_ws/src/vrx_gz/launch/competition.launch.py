@@ -117,7 +117,11 @@ def launch(context, *args, **kwargs):
             launch_arguments={'method':LaunchConfiguration('method'),
                               'robot_names': LaunchConfiguration('robot_names'),
                               'model_path': LaunchConfiguration('model_path'),
-                              'agent_type': LaunchConfiguration('agent_type')}.items()
+                              'agent_type': LaunchConfiguration('agent_type'),
+                              'traffic_names': LaunchConfiguration('traffic_names'),
+                              'traffic_thrust': LaunchConfiguration('traffic_thrust'),
+                              'mpc_sim_step': LaunchConfiguration('mpc_sim_step'),
+                              'mpc_horizon_steps': LaunchConfiguration('mpc_horizon_steps')}.items()
         ))
         launch_processes.append(IncludeLaunchDescription(
             PythonLaunchDescriptionSource(f'{collision_detector_dir}/launch/collision_detector.launch.py'),
@@ -199,6 +203,26 @@ def generate_launch_description():
             'model_path',
             default_value='',
             description='RL agent model of action planner'
+        ),
+        DeclareLaunchArgument(
+            'traffic_names',
+            default_value='',
+            description='Space-separated ships that hold a constant thrust'
+        ),
+        DeclareLaunchArgument(
+            'traffic_thrust',
+            default_value='250',
+            description='Thrust in newtons on each thruster of a constant-speed ship'
+        ),
+        DeclareLaunchArgument(
+            'mpc_sim_step',
+            default_value='0.2',
+            description='MPC rollout step in seconds'
+        ),
+        DeclareLaunchArgument(
+            'mpc_horizon_steps',
+            default_value='25',
+            description='Number of MPC rollout steps'
         ),
         DeclareLaunchArgument(
             'init_poses',

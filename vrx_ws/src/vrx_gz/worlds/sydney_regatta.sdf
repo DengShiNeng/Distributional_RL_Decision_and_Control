@@ -1,5 +1,3 @@
-<?xml version="1.0" ?>
-
 <sdf version="1.9">
   <world name="sydney_regatta">
 
@@ -10,7 +8,7 @@
 
     <gui fullscreen="0">
 
-      <!-- 3D scene -->
+      
       <plugin filename="MinimalScene" name="3D View">
         <gz-gui>
           <title>3D View</title>
@@ -22,14 +20,14 @@
         <scene>scene</scene>
         <ambient_light>0.4 0.4 0.4</ambient_light>
         <background_color>0.8 0.8 0.8</background_color>
-        <camera_pose>-460.0 238.0 23.0 0 1.0 3.0</camera_pose>
+        <camera_pose>-448.7194 234.3858 46.0697 0 1.0 3.0</camera_pose>
         <camera_clip>
           <near>0.25</near>
           <far>10000</far>
         </camera_clip>
       </plugin>
 
-      <!-- Plugins that add functionality to the scene -->
+      
       <plugin filename="EntityContextMenuPlugin" name="Entity context menu">
         <gz-gui>
           <property key="state" type="string">floating</property>
@@ -77,8 +75,8 @@
       <plugin filename="SelectEntities" name="Select Entities">
         <gz-gui>
           <anchors target="Select entities">
-            <line own="right" target="right"/>
-            <line own="top" target="top"/>
+            <line own="right" target="right" />
+            <line own="top" target="top" />
           </anchors>
           <property key="resizable" type="bool">false</property>
           <property key="width" type="double">5</property>
@@ -100,8 +98,8 @@
       <plugin filename="Spawn" name="Spawn Entities">
         <gz-gui>
           <anchors target="Select entities">
-            <line own="right" target="right"/>
-            <line own="top" target="top"/>
+            <line own="right" target="right" />
+            <line own="top" target="top" />
           </anchors>
           <property key="resizable" type="bool">false</property>
           <property key="width" type="double">5</property>
@@ -111,7 +109,7 @@
         </gz-gui>
       </plugin>
 
-      <!-- World control -->
+      
       <plugin filename="WorldControl" name="World control">
         <gz-gui>
           <title>World control</title>
@@ -123,8 +121,8 @@
 
           <property type="string" key="state">floating</property>
           <anchors target="3D View">
-            <line own="left" target="left"/>
-            <line own="bottom" target="bottom"/>
+            <line own="left" target="left" />
+            <line own="bottom" target="bottom" />
           </anchors>
         </gz-gui>
 
@@ -135,7 +133,7 @@
 
       </plugin>
 
-      <!-- World statistics -->
+      
       <plugin filename="WorldStats" name="World stats">
         <gz-gui>
           <title>World stats</title>
@@ -147,8 +145,8 @@
 
           <property type="string" key="state">floating</property>
           <anchors target="3D View">
-            <line own="right" target="right"/>
-            <line own="bottom" target="bottom"/>
+            <line own="right" target="right" />
+            <line own="bottom" target="bottom" />
           </anchors>
         </gz-gui>
 
@@ -158,7 +156,7 @@
         <iterations>true</iterations>
       </plugin>
 
-      <!-- Insert simple shapes -->
+      
       <plugin filename="Shapes" name="Shapes">
         <gz-gui>
           <property key="resizable" type="bool">false</property>
@@ -172,7 +170,7 @@
         </gz-gui>
       </plugin>
 
-      <!-- Insert lights -->
+      
       <plugin filename="Lights" name="Lights">
         <gz-gui>
           <property key="resizable" type="bool">false</property>
@@ -186,7 +184,7 @@
         </gz-gui>
       </plugin>
 
-      <!-- Translate / rotate -->
+      
       <plugin filename="TransformControl" name="Transform control">
         <gz-gui>
           <property key="resizable" type="bool">false</property>
@@ -199,11 +197,11 @@
           <property key="cardBackground" type="string">#777777</property>
         </gz-gui>
 
-        <!-- disable legacy features used to connect this plugin to GzScene3D -->
+        
         <legacy>false</legacy>
       </plugin>
 
-      <!-- Screenshot -->
+      
       <plugin filename="Screenshot" name="Screenshot">
         <gz-gui>
           <property key="resizable" type="bool">false</property>
@@ -217,7 +215,7 @@
         </gz-gui>
       </plugin>
 
-      <!-- Video recorder -->
+      
       <plugin filename="VideoRecorder" name="VideoRecorder">
         <gz-gui>
           <property key="resizable" type="bool">false</property>
@@ -236,88 +234,67 @@
           <bitrate>4000000</bitrate>
         </record_video>
 
-        <!-- disable legacy features used to connect this plugin to GzScene3D -->
+        
         <legacy>false</legacy>
       </plugin>
 
-      <!-- Inspector -->
+      
       <plugin filename="ComponentInspector" name="Component inspector">
         <gz-gui>
           <property type="string" key="state">docked_collapsed</property>
         </gz-gui>
       </plugin>
 
-      <!-- Entity tree -->
+      
       <plugin filename="EntityTree" name="Entity tree">
         <gz-gui>
           <property type="string" key="state">docked_collapsed</property>
         </gz-gui>
       </plugin>
 
-      <!-- View angle -->
+      
       <plugin filename="ViewAngle" name="View angle">
         <gz-gui>
           <property type="string" key="state">docked_collapsed</property>
         </gz-gui>
 
-        <!-- disable legacy features used to connect this plugin to GzScene3D -->
+        
         <legacy>false</legacy>
       </plugin>
 
     </gui>
 
-    <plugin
-      filename="gz-sim-physics-system"
-      name="gz::sim::systems::Physics">
+    <plugin filename="gz-sim-physics-system" name="gz::sim::systems::Physics">
     </plugin>
-    <plugin
-      filename="gz-sim-user-commands-system"
-      name="gz::sim::systems::UserCommands">
+    <plugin filename="gz-sim-user-commands-system" name="gz::sim::systems::UserCommands">
     </plugin>
-    <plugin
-      filename="gz-sim-sensors-system"
-      name="gz::sim::systems::Sensors">
+    <plugin filename="gz-sim-sensors-system" name="gz::sim::systems::Sensors">
       <render_engine>ogre2</render_engine>
       <disable_on_drained_battery>true</disable_on_drained_battery>
     </plugin>
-    <plugin
-      filename="gz-sim-imu-system"
-      name="gz::sim::systems::Imu">
+    <plugin filename="gz-sim-imu-system" name="gz::sim::systems::Imu">
     </plugin>
-    <plugin
-      filename="gz-sim-magnetometer-system"
-      name="gz::sim::systems::Magnetometer">
+    <plugin filename="gz-sim-magnetometer-system" name="gz::sim::systems::Magnetometer">
     </plugin>
-    <plugin
-      filename="gz-sim-forcetorque-system"
-      name="gz::sim::systems::ForceTorque">
+    <plugin filename="gz-sim-forcetorque-system" name="gz::sim::systems::ForceTorque">
     </plugin>
-    <plugin
-      filename="gz-sim-particle-emitter2-system"
-      name="gz::sim::systems::ParticleEmitter2">
+    <plugin filename="gz-sim-particle-emitter2-system" name="gz::sim::systems::ParticleEmitter2">
     </plugin>
-    <plugin
-      filename="gz-sim-scene-broadcaster-system"
-      name="gz::sim::systems::SceneBroadcaster">
+    <plugin filename="gz-sim-scene-broadcaster-system" name="gz::sim::systems::SceneBroadcaster">
     </plugin>
-    <plugin
-      filename="gz-sim-contact-system"
-      name="gz::sim::systems::Contact">
+    <plugin filename="gz-sim-contact-system" name="gz::sim::systems::Contact">
     </plugin>
-    <plugin
-      filename="gz-sim-navsat-system"
-      name="gz::sim::systems::NavSat">
+    <plugin filename="gz-sim-navsat-system" name="gz::sim::systems::NavSat">
     </plugin>
 
     <scene>
-      <sky></sky>
+      <sky />
       <grid>false</grid>
       <ambient>1.0 1.0 1.0</ambient>
       <background>0.8 0.8 0.8</background>
     </scene>
 
-    <!-- Estimated latitude/longitude of sydneyregatta
-         from satellite imagery -->
+    
     <spherical_coordinates>
       <surface_model>EARTH_WGS84</surface_model>
       <world_frame_orientation>ENU</world_frame_orientation>
@@ -352,40 +329,14 @@
       <uri>coast_waves</uri>
     </include>
 
-    <!-- <include>
-      <name>mb_marker_buoy_red</name>
-      <pose>-480 240 0 0 0 0</pose>
-      <uri>https://fuel.gazebosim.org/1.0/openrobotics/models/mb_marker_buoy_red</uri>
-
-      <plugin name="vrx::PolyhedraBuoyancyDrag"
-              filename="libPolyhedraBuoyancyDrag.so">
-        <fluid_density>1000</fluid_density>
-        <fluid_level>0.0</fluid_level>
-        <linear_drag>25.0</linear_drag>
-        <angular_drag>2.0</angular_drag>
-        <buoyancy name="collision_outer">
-          <link_name>link</link_name>
-          <pose>0 0 -0.3 0 0 0</pose>
-          <geometry>
-            <cylinder>
-              <radius>0.325</radius>
-              <length>0.1</length>
-            </cylinder>
-          </geometry>
-        </buoyancy>
-        <wavefield>
-          <topic>/vrx/wavefield/parameters</topic>
-        </wavefield>
-      </plugin>
-    </include> -->
+    
 
     <include>
       <name>mb_marker_buoy_black</name>
       <pose>-528 190 0 0 0 0</pose>
       <uri>https://fuel.gazebosim.org/1.0/openrobotics/models/mb_marker_buoy_black</uri>
 
-      <plugin name="vrx::PolyhedraBuoyancyDrag"
-              filename="libPolyhedraBuoyancyDrag.so">
+      <plugin name="vrx::PolyhedraBuoyancyDrag" filename="libPolyhedraBuoyancyDrag.so">
         <fluid_density>1000</fluid_density>
         <fluid_level>0.0</fluid_level>
         <linear_drag>25.0</linear_drag>
@@ -411,8 +362,7 @@
       <pose>-528 189 0 0 0 0</pose>
       <uri>https://fuel.gazebosim.org/1.0/openrobotics/models/mb_marker_buoy_green</uri>
 
-      <plugin name="vrx::PolyhedraBuoyancyDrag"
-              filename="libPolyhedraBuoyancyDrag.so">
+      <plugin name="vrx::PolyhedraBuoyancyDrag" filename="libPolyhedraBuoyancyDrag.so">
         <fluid_density>1000</fluid_density>
         <fluid_level>0.0</fluid_level>
         <linear_drag>25.0</linear_drag>
@@ -438,8 +388,7 @@
       <pose>-528 188 0 0 0 0</pose>
       <uri>https://fuel.gazebosim.org/1.0/openrobotics/models/mb_marker_buoy_white</uri>
 
-      <plugin name="vrx::PolyhedraBuoyancyDrag"
-              filename="libPolyhedraBuoyancyDrag.so">
+      <plugin name="vrx::PolyhedraBuoyancyDrag" filename="libPolyhedraBuoyancyDrag.so">
         <fluid_density>1000</fluid_density>
         <fluid_level>0.0</fluid_level>
         <linear_drag>25.0</linear_drag>
@@ -465,8 +414,7 @@
       <pose>-528 187 0 0 0 0</pose>
       <uri>https://fuel.gazebosim.org/1.0/openrobotics/models/mb_round_buoy_orange</uri>
 
-      <plugin name="vrx::PolyhedraBuoyancyDrag"
-              filename="libPolyhedraBuoyancyDrag.so">
+      <plugin name="vrx::PolyhedraBuoyancyDrag" filename="libPolyhedraBuoyancyDrag.so">
         <fluid_density>1000</fluid_density>
         <fluid_level>0.0</fluid_level>
         <linear_drag>75.0</linear_drag>
@@ -491,8 +439,7 @@
       <pose>-528 186 0 0 0 0</pose>
       <uri>https://fuel.gazebosim.org/1.0/openrobotics/models/mb_round_buoy_black</uri>
 
-      <plugin name="vrx::PolyhedraBuoyancyDrag"
-              filename="libPolyhedraBuoyancyDrag.so">
+      <plugin name="vrx::PolyhedraBuoyancyDrag" filename="libPolyhedraBuoyancyDrag.so">
         <fluid_density>1000</fluid_density>
         <fluid_level>0.0</fluid_level>
         <linear_drag>75.0</linear_drag>
@@ -512,7 +459,7 @@
       </plugin>
     </include>
 
-    <!-- The posts for securing the WAM-V -->
+    
     <include>
       <name>post_0</name>
       <pose>-535.916809 154.362869 0.675884 -0.17182 0.030464 -0.005286</pose>
@@ -529,13 +476,13 @@
       <uri>https://fuel.gazebosim.org/1.0/openrobotics/models/post</uri>
     </include>
 
-    <!-- Antenna for communication with the WAM-V -->
+    
     <include>
       <pose>-531.063721 147.668579 1.59471 -0.068142 0 -0.1</pose>
       <uri>https://fuel.gazebosim.org/1.0/openrobotics/models/antenna</uri>
     </include>
 
-    <!-- ground station tents -->
+    
     <include>
       <name>ground_station_0</name>
       <pose>-540.796448 146.493744 1.671421 -0.00834 0.01824 1.301726</pose>
@@ -552,13 +499,12 @@
       <uri>https://fuel.gazebosim.org/1.0/openrobotics/models/ground_station</uri>
     </include>
 
-    <!-- The projectile for the ball shooter -->
+    
     <include>
       <name>blue_projectile</name>
       <pose>-545 60 0.03 0 0 0</pose>
       <uri>blue_projectile</uri>
-      <plugin name="vrx::PolyhedraBuoyancyDrag"
-              filename="libPolyhedraBuoyancyDrag.so">
+      <plugin name="vrx::PolyhedraBuoyancyDrag" filename="libPolyhedraBuoyancyDrag.so">
         <fluid_density>1000</fluid_density>
         <fluid_level>0.0</fluid_level>
         <linear_drag>25.0</linear_drag>
@@ -578,32 +524,29 @@
       </plugin>
     </include>
 
-    <!-- Load the plugin for the wind --> 
-    <plugin
-      filename="libUSVWind.so"
-      name="vrx::USVWind">
+     
+    <plugin filename="libUSVWind.so" name="vrx::USVWind">
       <wind_obj>
         <name>wamv</name>
         <link_name>wamv/base_link</link_name>
         <coeff_vector>.5 .5 .33</coeff_vector>
       </wind_obj>
-      <!-- Wind -->
+      
       <wind_direction>180</wind_direction>
-      <!-- in degrees -->
+      
       <wind_mean_velocity>10.0</wind_mean_velocity>
       <var_wind_gain_constants>0</var_wind_gain_constants>
       <var_wind_time_constants>2</var_wind_time_constants>
       <random_seed>10</random_seed>
-      <!-- set to zero/empty to randomize -->
+      
       <update_rate>10</update_rate>
       <topic_wind_speed>/vrx/debug/wind/speed</topic_wind_speed>
       <topic_wind_direction>/vrx/debug/wind/direction</topic_wind_direction>
      </plugin>
 
-    <!-- The wave field -->
+    
     <plugin filename="libPublisherPlugin.so" name="vrx::PublisherPlugin">
-      <message type="gz.msgs.Param" topic="/vrx/wavefield/parameters"
-               every="2.0">
+      <message type="gz.msgs.Param" topic="/vrx/wavefield/parameters" every="2.0">
         params {
           key: "direction"
           value {
@@ -635,5 +578,5 @@
       </message>
     </plugin>
 
-  </world>
+  <include><name>robotx_light_buoy_rgb</name><pose>-479.5 234.5 0.32 0 0 0</pose><uri>robotx_light_buoy_rgb</uri><plugin name="vrx::PolyhedraBuoyancyDrag" filename="libPolyhedraBuoyancyDrag.so"><fluid_density>500</fluid_density><fluid_level>0.0</fluid_level><linear_drag>10.0</linear_drag><angular_drag>0.0</angular_drag><buoyancy name="buoyancy_base"><link_name>base_link</link_name><pose>0 0 -0.1 0 0 0</pose><geometry><box><size>1.5 1.5 0.4</size></box></geometry></buoyancy><buoyancy name="buoyancy_body"><link_name>base_link</link_name><pose>0 0 0.8 0 0 0</pose><geometry><cylinder><radius>0.2</radius><length>0.15</length></cylinder></geometry></buoyancy><wavefield><topic>/vrx/wavefield/parameters</topic></wavefield></plugin></include><include><name>robotx_light_buoy_rgy</name><pose>-479.5 246.5 0.32 0 0 0</pose><uri>robotx_light_buoy_rgy</uri><plugin name="vrx::PolyhedraBuoyancyDrag" filename="libPolyhedraBuoyancyDrag.so"><fluid_density>500</fluid_density><fluid_level>0.0</fluid_level><linear_drag>10.0</linear_drag><angular_drag>0.0</angular_drag><buoyancy name="buoyancy_base"><link_name>base_link</link_name><pose>0 0 -0.1 0 0 0</pose><geometry><box><size>1.5 1.5 0.4</size></box></geometry></buoyancy><buoyancy name="buoyancy_body"><link_name>base_link</link_name><pose>0 0 0.8 0 0 0</pose><geometry><cylinder><radius>0.2</radius><length>0.15</length></cylinder></geometry></buoyancy><wavefield><topic>/vrx/wavefield/parameters</topic></wavefield></plugin></include></world>
 </sdf>

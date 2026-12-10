@@ -157,15 +157,16 @@ class EnvVisualizer:
                 continue
             
             c = 'lime'
-            # draw robot velocity
+            # A stopped ship has no heading arrow. Dividing by zero wrote NaN into velocity.
             v_mag = np.linalg.norm(robot.velocity[:2])
-            robot.velocity *= (max(v_mag,1.0)/v_mag)
-            self.robots_plot.append(axis.quiver(robot.y,robot.x,robot.velocity[1],robot.velocity[0], \
-                                                color="r" if traj_color is None else traj_color[i], \
-                                                width=0.007 if self.draw_envs else 0.005, \
-                                                zorder=15 if self.draw_envs else 11,headlength=5,headwidth=3, \
-                                                scale=4.2,scale_units='inches'))
-            self.robots_plot_counts[-1] += 1
+            if v_mag > 1e-8:
+                arrow = robot.velocity * (max(v_mag, 1.0) / v_mag)
+                self.robots_plot.append(axis.quiver(robot.y,robot.x,arrow[1],arrow[0], \
+                                                    color="r" if traj_color is None else traj_color[i], \
+                                                    width=0.007 if self.draw_envs else 0.005, \
+                                                    zorder=15 if self.draw_envs else 11,headlength=5,headwidth=3, \
+                                                    scale=4.2,scale_units='inches'))
+                self.robots_plot_counts[-1] += 1
 
             # draw robot
             self.plot_robot_pose(axis,i)
@@ -415,16 +416,57 @@ class EnvVisualizer:
 
     def play_eval_episode(self,eval_id,episode_id,colors,robot_ids=None):
         self.env.reset_with_eval_config(self.configs[episode_id])
-        self.init_visualize()
-        
+
         # relations = None
         # if draw_relation:
         #     relations = self.episodes["relations"][eval_id][episode_id]
         # actions = self.episodes["actions"][eval_id][episode_id]
         trajectories = self.episodes["trajectories"][eval_id][episode_id]
         observations = self.episodes["observations"][eval_id][episode_id]
-        
+
+        # Ego-traffic eval only stores the learner. The other ships shuttle on
+        # their start-goal segment and were not written into the npz.
+        for rob in list(self.env.robots)[len(trajectories):]:
+            self._place_traffic_ship(rob, 0)
+        self.init_visualize()
+
         self.play_episode(trajectories,observations,colors,robot_ids)
+
+    def _place_traffic_ship(self, rob, steps):
+        from marinenav_env.envs.ego_traffic_env import TRAFFIC_SPEED
+
+        pos = np.array(rob.start, dtype=float)
+        forward = True
+        direction = self._traffic_direction(pos, rob.goal)
+        for _ in range(steps):
+            remaining = rob.dt * rob.N * TRAFFIC_SPEED
+            while remaining > 1e-8:
+                target = np.array(rob.goal if forward else rob.start, dtype=float)
+                delta = target - pos
+                dist = np.linalg.norm(delta)
+                if dist > remaining:
+                    direction = delta / dist
+                    pos = pos + direction * remaining
+                    remaining = 0.0
+                else:
+                    pos = target
+                    remaining -= dist
+                    forward = not forward
+                    direction = self._traffic_direction(
+                        pos, rob.goal if forward else rob.start
+                    )
+        rob.x = float(pos[0])
+        rob.y = float(pos[1])
+        rob.theta = float(np.arctan2(direction[1], direction[0]))
+        rob.velocity = np.array([TRAFFIC_SPEED * direction[0], TRAFFIC_SPEED * direction[1], 0.0])
+        rob.velocity_r = rob.velocity.copy()
+
+    def _traffic_direction(self, pos, target):
+        delta = np.array(target, dtype=float) - np.array(pos, dtype=float)
+        dist = np.linalg.norm(delta)
+        if dist < 1e-6:
+            return np.array([1.0, 0.0])
+        return delta / dist
 
     def play_episode(self,
                      trajectories,
@@ -460,6 +502,11 @@ class EnvVisualizer:
             for j,rob in enumerate(self.env.robots):
                 if rob.deactivated:
                     continue
+                if j >= len(trajectories):
+                    self._place_traffic_ship(rob, i)
+                    continue
+                if i >= len(trajectories[j]):
+                    continue
                 rob.x = trajectories[j][i][0]
                 rob.y = trajectories[j][i][1]
                 rob.theta = trajectories[j][i][2]
@@ -478,6 +525,8 @@ class EnvVisualizer:
             plt.pause(0.1)
 
             for j,rob in enumerate(self.env.robots):
+                if j >= len(trajectories):
+                    continue
                 if i == len(trajectories[j])-1:
                     rob.deactivated = True
 

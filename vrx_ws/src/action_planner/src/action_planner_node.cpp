@@ -11,6 +11,7 @@
 #include <sstream>
 #include <limits>
 #include <random>
+#include "mpc_casadi.hpp"
 
 const double PI = 3.14159265358979323846;
 
@@ -943,14 +944,14 @@ private:
 class MPC_agent : public ActionPlannerNode
 {
 public:
-    MPC_agent(const std::string& robot_name) : ActionPlannerNode(robot_name) {
+    MPC_agent(const std::string& robot_name, float sim_step_in = 0.2f, int horizon_steps = 25) : ActionPlannerNode(robot_name) {
         m = 400.0;
         Izz = 450.0;
         width = 2.5;
         length = 5.0;
 
-        T = 5;
-        sim_step = 0.2;
+        T = horizon_steps > 0 ? horizon_steps : 25;
+        sim_step = sim_step_in > 0.0f ? sim_step_in : 0.2f;
 
         goal_dis = 4.0;
 
@@ -1031,9 +1032,16 @@ public:
         virtual_obj_dis = 5.0;
 
         safe_dis = 10.0;
+        // Added to every obstacle radius in the cost. The raw cost flattens
+        // inside 9 m, so the ship otherwise accepts a pass just outside the hulls.
+        pass_clearance = 2.5;
         collision_penalty = 50;
         COLREGs_penalty = 10;
         transition_penalty = 2;
+
+        solved_left_ = 250.0f;
+        solved_right_ = 250.0f;
+        buildMpcSolver();
     }
 private:
     void actionPlanningCallback(const state_msg::msg::State::SharedPtr msg) override {
@@ -1053,15 +1061,9 @@ private:
             obstaclesForwardSimuation(msg);
             computeAction(msg);
 
-            // Apply action
-            float l_thrust = left_thrust.data;
-            float r_thrust = right_thrust.data;
-            
-            l_thrust += actions[current_action][0] * action_scale;
-            r_thrust += actions[current_action][1] * action_scale;
-
-            left_thrust.data = std::clamp(l_thrust,min_thrust,max_thrust);
-            right_thrust.data = std::clamp(r_thrust,min_thrust,max_thrust); 
+            // First thrust of the optimized sequence. Receding horizon.
+            left_thrust.data = std::clamp(solved_left_, min_thrust, max_thrust);
+            right_thrust.data = std::clamp(solved_right_, min_thrust, max_thrust);
         }
     }
     bool check_in_left_crossing_zone(Eigen::Vector2f& pos, Eigen::Vector2f& vel){
@@ -1159,6 +1161,7 @@ private:
     void obstaclesForwardSimuation(const state_msg::msg::State::SharedPtr msg){
         sim_COLREGs_obs.clear();
         sim_obs.clear();
+        sim_obs_r.clear();
         
         Eigen::Vector2f v_self = Eigen::Vector2f::Zero();
         v_self(0) = msg->self_velocity.linear.x;
@@ -1178,100 +1181,119 @@ private:
             check_COLREGs(v_self,pos,vel,virtual_obs);
             sim_COLREGs_obs.push_back(virtual_obs);
 
-            // Forward simulation
+            // Current position and velocity. The rollout steps both forward.
             Eigen::Vector4f sim_obj;
-            sim_obj << pos(0) + T * sim_step * vel(0),
-                       pos(1) + T * sim_step * vel(1),
-                       vel(0), vel(1);
+            sim_obj << pos(0), pos(1), vel(0), vel(1);
             sim_obs.push_back(sim_obj);
             sim_obs_r.push_back(msg->object_radii[i]);
         }
     }
+    // Acceleration in the maneuvering frame: surge, sway = -ROS y, yaw rate = -ROS yaw.
+    Eigen::Vector3f bodyAccel(float u, float v, float r, float lt, float rt, float lp, float rp){
+        Eigen::Matrix3f C_RB = Eigen::Matrix3f::Zero();
+        C_RB(0,1) = -1.0 * m * r;
+        C_RB(1,0) = m * r;
+
+        Eigen::Matrix3f C_A = Eigen::Matrix3f::Zero();
+        C_A(0,2) = yDotV * v + yDotR * r;
+        C_A(1,2) = -1.0 * xDotU * u;
+        C_A(2,0) = -1.0 * yDotV * v - yDotR * r;
+        C_A(2,1) = xDotU * u;
+
+        Eigen::Matrix3f D_n = Eigen::Matrix3f::Zero();
+        D_n(0,0) = -1.0 * xUU * std::abs(u);
+        D_n(1,1) = -1.0 * (yVV * std::abs(v) + yRV * std::abs(r));
+        D_n(1,2) = -1.0 * (yVR * std::abs(v) + yRR * std::abs(r));
+        D_n(2,1) = -1.0 * (nVV * std::abs(v) + nRV * std::abs(r));
+        D_n(2,2) = -1.0 * (nVR * std::abs(v) + nRR * std::abs(r));
+
+        Eigen::Matrix3f N = C_A + D + D_n;
+        Eigen::Matrix3f M = M_RB + M_A;
+        Eigen::Vector3f V(u, v, r);
+        Eigen::Vector3f b = -1.0 * C_RB * V - N * V;
+
+        float F_x_left = lt * std::cos(lp);
+        float F_y_left = lt * std::sin(lp);
+        float F_x_right = rt * std::cos(rp);
+        float F_y_right = rt * std::sin(rp);
+        float M_n = (F_x_left - F_x_right) * width / 2
+                    - (F_y_left + F_y_right) * length / 2;
+        Eigen::Vector3f tau(F_x_left + F_x_right, F_y_left + F_y_right, M_n);
+        return M.inverse() * (b + tau);
+    }
+    // IPOPT over a few thrust segments. The graph lives in mpc_casadi.cpp
+    // so CasADi headers stay out of this translation unit (they clash with libtorch).
+    void buildMpcSolver(){
+        ShipHydro model;
+        model.m = m;
+        model.izz = Izz;
+        model.width = width;
+        model.x_dot_u = xDotU;
+        model.y_dot_v = yDotV;
+        model.x_u = xU;
+        model.x_uu = xUU;
+        model.y_v = yV;
+        model.y_vv = yVV;
+        model.n_r = nR;
+        model.n_rr = nRR;
+        model.min_thrust = min_thrust;
+        model.max_thrust = max_thrust;
+        model.pass_clearance = pass_clearance;
+        mpc_.build(model, T, sim_step);
+        RCLCPP_INFO(this->get_logger(),
+                    "CasADi IPOPT MPC: horizon %d steps x %.2f s, %d thrust segments",
+                    T, sim_step, mpc_.blocks());
+    }
     void computeAction(const state_msg::msg::State::SharedPtr msg){
-        
-        update_model_parameters(msg);
+        std::vector<double> p;
+        p.reserve(8 + 6 * kMaxObs + 6 * kMaxVir);
+        p.push_back(msg->self_velocity.linear.x);
+        p.push_back(-1.0 * msg->self_velocity.linear.y);
+        p.push_back(-1.0 * msg->self_velocity.angular.z);
+        p.push_back(msg->goal.x);
+        p.push_back(msg->goal.y);
+        p.push_back(msg->self_radius);
+        p.push_back(left_thrust.data);
+        p.push_back(right_thrust.data);
 
-        float lp = left_pos.data;
-        float rp = right_pos.data;
-        float lt = left_thrust.data;
-        float rt = right_thrust.data;
-
-        Eigen::Vector2f goal(msg->goal.x,msg->goal.y);
-
-        Eigen::Vector2f v_self = Eigen::Vector2f::Zero();
-        v_self(0) = msg->self_velocity.linear.x;
-        v_self(1) = msg->self_velocity.linear.y;
-
-        float r_self = msg->self_radius;
-
-        Eigen::Matrix3f A_pseudo_inv = (A.transpose()*A).inverse()*A.transpose();
-        
-        float min_cost = std::numeric_limits<float>::infinity();
-        int min_action = -1;
-        for(int i=0; i<actions.size(); i++){
-            float lt_next = lt + actions[i][0] * action_scale;
-            float rt_next = rt + actions[i][1] * action_scale;
-
-            // Compute propulsion forces and moments
-            float F_x_left = lt_next * std::cos(lp);
-            float F_y_left = lt_next * std::sin(lp);
-            float M_x_left = F_x_left * width/2;
-            float M_y_left = -F_y_left * length/2;
-
-            float F_x_right = rt_next * std::cos(rp);
-            float F_y_right = rt_next * std::sin(rp);
-            float M_x_right = -F_x_right * width/2;
-            float M_y_right = -F_y_right * length/2;
-
-            float F_x = F_x_left + F_x_right;
-            float F_y = F_y_left + F_y_right;
-            float M_n = M_x_left + M_y_left + M_x_right + M_y_right;
-            Eigen::Vector3f tau_p(F_x,F_y,M_n);
-
-            Eigen::Vector3f acc = A_pseudo_inv * (b_V + tau_p);
-
-            Eigen::Vector3f V_r_next = V_r + acc * action_time_interval;
-
-            // Get back to VRX coordinates
-            Eigen::Vector2f V_r_next_2d(V_r_next(0),-1.0*V_r_next(1));
-            float heading_next = -1.0 * V_r_next(2) * action_time_interval;
-            
-            Eigen::Vector2f linear_acc(acc(0),-1.0*acc(1));
-
-
-            float cost = 0.0;
-
-            // Compute the reward for moving towards the goal
-            float proj = goal.dot(V_r_next_2d)/goal.norm();
-            float goal_angle = std::atan2(goal(1),goal(0));
-            float angle_diff = std::abs(warpToPi(heading_next-goal_angle));
-
-            cost += 20 * (angle_diff - 0.15 * proj);
-
-
-            // Approximate future state through integration
-            Eigen::Vector2f ego_p(0.0,0.0);
-            Eigen::Vector2f ego_v(v_self);
-            for(int i=0; i<T; i++){
-                ego_p += ego_v * sim_step;
-                ego_v += linear_acc * sim_step;
-            }
-
-            Eigen::Vector4f ego(ego_p(0),ego_p(1),ego_v(0),ego_v(1));
-
-            // Compute obstacle avoidance costs 
-            cost += computeCost(ego,r_self);
-
-            // Compute maneuvering cost
-            cost += 0.0005 * (std::abs(lt_next) + std::abs(rt_next)) * T * sim_step;
-
-            if(cost < min_cost){
-                min_cost = cost;
-                min_action = i;
+        for(int i = 0; i < kMaxObs; i++){
+            if(i < static_cast<int>(sim_obs.size())){
+                p.push_back(sim_obs[i](0));
+                p.push_back(sim_obs[i](1));
+                p.push_back(sim_obs[i](2));
+                p.push_back(sim_obs[i](3));
+                p.push_back(sim_obs_r[i]);
+                p.push_back(1.0);
+            }else{
+                p.insert(p.end(), 6, 0.0);
             }
         }
+        int nvir = 0;
+        for(int i = 0; i < static_cast<int>(sim_obs.size()) && nvir < kMaxVir; i++){
+            for(const auto& virt : sim_COLREGs_obs[i]){
+                if(nvir >= kMaxVir) break;
+                p.push_back(virt(0));
+                p.push_back(virt(1));
+                p.push_back(sim_obs[i](2));
+                p.push_back(sim_obs[i](3));
+                p.push_back(sim_obs_r[i]);
+                p.push_back(1.0);
+                nvir++;
+            }
+        }
+        for(int i = nvir; i < kMaxVir; i++) p.insert(p.end(), 6, 0.0);
 
-        current_action = min_action;
+        try{
+            double ms = 0.0;
+            bool ok = false;
+            mpc_.solve(p.data(), static_cast<int>(p.size()), solved_left_, solved_right_, ms, ok);
+            RCLCPP_INFO_THROTTLE(this->get_logger(), *this->get_clock(), 5000,
+                                 "CasADi MPC %.0f ms, success %d, thrust %.0f %.0f",
+                                 ms, ok ? 1 : 0, solved_left_, solved_right_);
+        }catch(const std::exception& e){
+            RCLCPP_WARN_THROTTLE(this->get_logger(), *this->get_clock(), 5000,
+                                 "CasADi MPC failed: %s", e.what());
+        }
     }
     void update_model_parameters(const state_msg::msg::State::SharedPtr msg){
         float u = msg->self_velocity.linear.x;
@@ -1318,19 +1340,22 @@ private:
 
         return R*C;
     }
-    float computeCost(const Eigen::Vector4f& ego, float r_self){
+    float computeCost(const std::vector<Eigen::Vector2f>& path, float r_self){
         float cost = 0.0;
-        for(int i=0; i<sim_obs.size(); i++){
-            // Penalize getting close to and collision with obstacles 
-            float dis = distance(ego(0),ego(1),sim_obs[i](0),sim_obs[i](1)) - r_self - sim_obs_r[i];
-            if(dis < safe_dis) cost += collisionCost(ego,sim_obs[i],dis);
-            // if(dis < safe_dis) cost += (safe_dis - dis);
-            // if(dis < 0.0) cost += collision_penalty;
+        for(int k=0; k<static_cast<int>(path.size()); k++){
+            float dt = (k + 1) * sim_step;
+            for(int i=0; i<static_cast<int>(sim_obs.size()); i++){
+                float ox = sim_obs[i](0) + dt * sim_obs[i](2);
+                float oy = sim_obs[i](1) + dt * sim_obs[i](3);
+                float dis = distance(path[k](0), path[k](1), ox, oy) - r_self - sim_obs_r[i] - pass_clearance;
+                if(dis < safe_dis) cost += collisionCost(sim_obs[i], sim_obs[i], dis);
 
-            // Penalize COLREGs violation
-            for(auto virtual_obs:sim_COLREGs_obs[i]){
-                float vir_dis = distance(ego(0),ego(1),virtual_obs(0),virtual_obs(1)) - r_self - sim_obs_r[i];
-                if(vir_dis < 0.0) cost += (COLREGs_penalty + transition_penalty);
+                Eigen::Vector2f shift(dt * sim_obs[i](2), dt * sim_obs[i](3));
+                for(auto virtual_obs:sim_COLREGs_obs[i]){
+                    virtual_obs += shift;
+                    float vir_dis = distance(path[k](0), path[k](1), virtual_obs(0), virtual_obs(1)) - r_self - sim_obs_r[i];
+                    if(vir_dis < 0.0) cost += (COLREGs_penalty + transition_penalty);
+                }
             }
         }
         return cost;
@@ -1407,15 +1432,49 @@ private:
     std::vector<float> sim_obs_r; // obstacle radii
     std::vector<std::vector<Eigen::Vector2f>> sim_COLREGs_obs; // virtual obstacles for COLREGs
 
-    float safe_dis; 
+    float safe_dis;
+    float pass_clearance;
     float collision_penalty; // cost of collision
     float COLREGs_penalty; // cost of violating COLREGs
     float transition_penalty; // cost of transition
+
+    static constexpr int kMaxObs = 5;
+    static constexpr int kMaxVir = 8;
+    MpcSolver mpc_;
+    float solved_left_;
+    float solved_right_;
+};
+
+class ConstantSpeed_agent: public ActionPlannerNode {
+public:
+    ConstantSpeed_agent(const std::string& robot_name, float thrust) : ActionPlannerNode(robot_name), cruise_thrust(thrust) {
+        // Rudder amidships. Equal thrust on both sides keeps the initial heading.
+        left_pos.data = 0.0;
+        right_pos.data = 0.0;
+        left_thrust.data = 0.0;
+        right_thrust.data = 0.0;
+    }
+private:
+    void actionPlanningCallback(const state_msg::msg::State::SharedPtr msg) override {
+        last_state_msg = msg;
+        if(!unpaused){
+            left_thrust.data = 0.0;
+            right_thrust.data = 0.0;
+            return;
+        }
+        left_pos.data = 0.0;
+        right_pos.data = 0.0;
+        left_thrust.data = cruise_thrust;
+        right_thrust.data = cruise_thrust;
+    }
+
+    float cruise_thrust;
 };
 
 int main(int argc, char** argv) {
-    if(argc < 5){
+    if(argc < 3){
         fprintf(stderr,"Usage: %s method robot_name [model_path] [agent_type]\n",argv[0]);
+        fprintf(stderr,"       %s CONST robot_name thrust\n",argv[0]);
         return 1;
     }
     
@@ -1423,14 +1482,25 @@ int main(int argc, char** argv) {
 
     rclcpp::init(argc, argv);
     rclcpp::Node::SharedPtr node;
-    if(method == "RL"){
+    if(method == "CONST"){
+        float thrust = argc >= 4 ? std::stof(argv[3]) : 250.0f;
+        node = std::make_shared<ConstantSpeed_agent>(std::string(argv[2]), thrust);
+    }
+    else if(argc < 5){
+        fprintf(stderr,"Usage: %s method robot_name [model_path] [agent_type]\n",argv[0]);
+        rclcpp::shutdown();
+        return 1;
+    }
+    else if(method == "RL"){
         node = std::make_shared<RL_agent>(std::string(argv[2]),std::string(argv[3]),std::string(argv[4]));
     }
     else if(method == "APF"){
         node = std::make_shared<APF_agent>(std::string(argv[2]));
     }
     else if(method == "MPC"){
-        node = std::make_shared<MPC_agent>(std::string(argv[2]));
+        float sim_step = argc >= 6 ? std::stof(argv[5]) : 0.2f;
+        int horizon_steps = argc >= 7 ? std::stoi(argv[6]) : 25;
+        node = std::make_shared<MPC_agent>(std::string(argv[2]), sim_step, horizon_steps);
     }
     // else if(method == "VO"){
     //     node = std::make_shared<VO_agent>(std::string(argv[2]));

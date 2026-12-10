@@ -32,6 +32,25 @@ import vrx_gz.bridges
 
 import os
 
+
+def _robot_state_env():
+    """Drop the overlay that ships a broken sdformat URDF plugin.
+
+    robot_state_publisher loads every URDF parser it finds. The overlay plugin
+    needs libsdformat12, which is not installed, so the process aborts and
+    RViz never receives a robot description.
+    """
+    def drop(value):
+        return ':'.join(
+            path for path in value.split(':')
+            if path and 'ros_overlay' not in path and 'libtorch' not in path
+        )
+    env = {}
+    for key in ('AMENT_PREFIX_PATH', 'CMAKE_PREFIX_PATH', 'LD_LIBRARY_PATH'):
+        if key in os.environ:
+            env[key] = drop(os.environ[key])
+    return env
+
 GYMKHANA_WORLDS = [
   'gymkhana_task'
 ]
@@ -274,6 +293,7 @@ def spawn(sim_mode, world_name, models, robot=None):
                                   executable='robot_state_publisher',
                                   output='both',
                                   parameters=[params],
+                                  additional_env=_robot_state_env(),
                                   remappings=[('/joint_states', f'/{model.model_name}/joint_states')]))
 
             group_action = GroupAction([

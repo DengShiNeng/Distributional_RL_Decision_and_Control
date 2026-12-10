@@ -18,14 +18,18 @@ find_package(std_msgs REQUIRED)
 find_package(robot_info_msg REQUIRED)
 find_package(Torch REQUIRED)
 
+# CasADi from the local pip wheel (bundles IPOPT).
+set(CASADI_PREFIX "/home/cheng/.local/lib/python3.10/site-packages/casadi" CACHE PATH "CasADi prefix")
+
 # Include directories (modify to your own location)
 include_directories(
   ${EIGEN3_INCLUDE_DIR}
   ${TORCH_INCLUDE_DIRS}
+  ${CASADI_PREFIX}/include
 )
 
 # Add executable
-add_executable(action_planner_node src/action_planner_node.cpp)
+add_executable(action_planner_node src/action_planner_node.cpp src/mpc_casadi.cpp)
 
 # Link dependencies
 ament_target_dependencies(action_planner_node
@@ -35,8 +39,8 @@ ament_target_dependencies(action_planner_node
   robot_info_msg
 )
 
-target_link_libraries(action_planner_node ${TORCH_LIBRARIES})
-target_link_options(action_planner_node PRIVATE "-Wl,-rpath,/home/cheng/libtorch/lib")
+target_link_libraries(action_planner_node ${TORCH_LIBRARIES} ${CASADI_PREFIX}/libcasadi.so)
+target_link_options(action_planner_node PRIVATE "-Wl,-rpath,/home/cheng/libtorch/lib" "-Wl,-rpath,${CASADI_PREFIX}")
 
 # Install the executable
 install(TARGETS

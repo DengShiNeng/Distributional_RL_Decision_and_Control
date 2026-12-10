@@ -9,7 +9,7 @@ import os
 
 model_type = "AC_IQN"
 device = "cpu"
-load_dir = "/home/cheng/dsn/Distributional_RL_Decision_and_Control/train_RL_agents/training_data/training_2026-11-22-16-53-05/seed_0"
+load_dir = "/home/cheng/dsn/Distributional_RL_Decision_and_Control/train_RL_agents/training_data/training_2026-11-30-22-26-19/seed_0"
 save_dir = "/home/cheng/dsn/Distributional_RL_Decision_and_Control/pretrained_models"
 output_file = os.path.join(save_dir, "traced_AC_IQN_lyapunov_model.pt")
 
